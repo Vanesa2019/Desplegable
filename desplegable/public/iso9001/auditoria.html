@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Auditoría - ISO 9001</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1>ISO 9001 · Auditoría</h1>
+
+    <div id="docsList"></div>
+
+    <hr style="margin:1rem 0; border-color:#333;">
+
+    <div id="auditMsg" style="margin-top:1rem;"></div>
+
+    <div style="margin-top:1rem;">
+      <a href="../index.html">Volver al inicio</a>
+    </div>
+  </main>
+
+<script>
+  // Auth check
+  const cur = JSON.parse(localStorage.getItem('currentUser'));
+  if (!cur) { alert('Debes iniciar sesión.'); location.href='../index.html'; }
+
+  const docsList = document.getElementById('docsList');
+  const auditMsg = document.getElementById('auditMsg');
+
+  // Cargar documentos
+  function renderDocs() {
+    const arr = JSON.parse(localStorage.getItem('uploadedDocs_iso9001') || '[]');
+    if (!arr.length) {
+      docsList.innerHTML = '<p>No hay documentos subidos aún.</p>';
+      return;
+    }
+
+    let html = '';
+    arr.forEach((d, idx) => {
+      html += `<div style="margin-bottom:1.2rem; padding:0.8rem; background:#0f1113; border-radius:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong>${d.name}</strong><br>
+            <small>Subido por ${d.uploader} el ${d.date}</small>
+          </div>
+          <div>
+            <a href="${d.data}" download="${d.name}"><button>Descargar</button></a>
+          </div>
+        </div>`;
+
+      // Si el usuario actual es auditor, mostrar checklist:
+      if (cur.role === 'auditor') {
+        html += `<form data-idx="${idx}" class="auditForm" style="margin-top:0.8rem;">
+          <label><input type="radio" name="estado-${idx}" value="cumple" required> Cumple</label>
+          <label style="margin-left:0.6rem;"><input type="radio" name="estado-${idx}" value="no cumple"> No cumple</label>
+          <label style="margin-left:0.6rem;"><input type="radio" name="estado-${idx}" value="incompleto"> Incompleto</label>
+          <div style="margin-top:0.5rem;">
+            <input type="text" name="notes" placeholder="Notas (opcional)" style="width:70%; padding:0.4rem; border-radius:6px; background:#111; color:#fff; border:1px solid #333;">
+            <button type="submit" style="margin-left:0.5rem;">Registrar auditoría</button>
+          </div>
+        </form>`;
+      } else {
+        // Si no es auditor (usuario), mostrar estado si existe
+        const audits = JSON.parse(localStorage.getItem('auditRecords_iso9001')||'[]');
+        const rec = audits.find(r => r.docName === d.name && r.dateUploaded === d.date && r.uploader === d.uploader);
+        if (rec) {
+          html += `<div style="margin-top:0.8rem;"><strong>Auditoría:</strong> ${rec.status} · <small>${rec.auditor} (${rec.dateAudit})</small><br><small>${rec.notes||''}</small></div>`;
+        } else {
+          html += `<div style="margin-top:0.8rem; color:#ddd;">Aún no auditado</div>`;
+        }
+      }
+
+      html += `</div>`;
+    });
+
+    docsList.innerHTML = html;
+
+    // Attach listeners a formularios de auditoría
+    document.querySelectorAll('.auditForm').forEach(form => {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const idx = parseInt(form.dataset.idx, 10);
+        const estado = form.querySelector(`input[name="estado-${idx}"]:checked`).value;
+        const notes = form.querySelector('input[name="notes"]').value.trim();
+        const docs = JSON.parse(localStorage.getItem('uploadedDocs_iso9001') || '[]');
+        const doc = docs[idx];
+        const fechaAudit = new Date().toLocaleString();
+        const audits = JSON.parse(localStorage.getItem('auditRecords_iso9001') || '[]');
+        audits.push({
+          docName: doc.name,
+          dateUploaded: doc.date,
+          uploader: doc.uploader,
+          auditor: cur.user,
+          status: estado,
+          dateAudit: fechaAudit,
+          notes
+        });
+        localStorage.setItem('auditRecords_iso9001', JSON.stringify(audits));
+        alert('Auditoría registrada.');
+        renderDocs();
+      };
+    });
+  }
+
+  renderDocs();
+</script>
+</body>
+</html>

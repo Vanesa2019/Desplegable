@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Capacitación - ISO 9001</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1>ISO 9001 · Capacitación</h1>
+    <p>Reproductor: mira el video para habilitar la descarga de documentos.</p>
+
+    <!-- Video: pon aquí tu enlace cuando lo tengas (src) -->
+    <video id="videoCap" width="100%" controls>
+      <!-- placeholder: sin src por ahora -->
+      <p>Tu navegador no soporta video.</p>
+    </video>
+
+    <div style="margin-top:1rem;">
+      <button id="btnDescargar" disabled>Ver documentos (Drive)</button>
+    </div>
+
+    <div style="margin-top:1rem;">
+      <button id="btnIrImplementacion">Ir a Implementación</button>
+    </div>
+
+    <div style="margin-top:0.8rem;">
+      <a href="../index.html">Volver al inicio</a>
+    </div>
+  </main>
+
+<script>
+  // Auth check: si no está logueado, redirige al index
+  const cur = JSON.parse(localStorage.getItem('currentUser'));
+  if (!cur) {
+    alert('Debes iniciar sesión primero.');
+    location.href = '../index.html';
+  }
+
+  // VIDEO: al terminar, guarda flag para permitir descarga
+  const video = document.getElementById('videoCap');
+  const btnDesc = document.getElementById('btnDescargar');
+  const btnIr = document.getElementById('btnIrImplementacion');
+
+  // Si el video terminó antes (flag)
+  if (localStorage.getItem('videoWatched_iso9001')) {
+    btnDesc.disabled = false;
+  }
+
+  video.onended = () => {
+    localStorage.setItem('videoWatched_iso9001', 'true');
+    btnDesc.disabled = false;
+    alert('Has terminado de ver el video. Ya puedes acceder a los documentos.');
+  };
+
+  // Enlace a tu carpeta de Drive (se abre en nueva pestaña)
+  const driveFolder = 'https://drive.google.com/drive/folders/1oZ4-NeVQSxsYVd3Mko-0r9OOE2Yip1vL?usp=drive_link';
+  btnDesc.addEventListener('click', () => {
+    // Solo permitir si video visto, excepto si es auditor
+    if (cur.role === 'auditor' || localStorage.getItem('videoWatched_iso9001')) {
+      window.open(driveFolder, '_blank');
+    } else {
+      alert('Debes ver el video completo para poder descargar los documentos.');
+    }
+  });
+
+  btnIr.addEventListener('click', () => location.href = 'implementacion.html');
+</script>
+</body>
+</html>

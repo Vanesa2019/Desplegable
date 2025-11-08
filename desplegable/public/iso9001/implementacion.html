@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Implementación - ISO 9001</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1>ISO 9001 · Implementación</h1>
+
+    <p id="infoMsg"></p>
+
+    <div id="downloadArea" style="margin-top:1rem;">
+      <button id="btnDownloadDocs">Descargar documentos (Drive)</button>
+    </div>
+
+    <hr style="margin:1rem 0; border-color:#333;">
+
+    <h3>Subir documento implementado</h3>
+    <form id="uploadForm">
+      <input type="file" id="fileInput" required />
+      <button type="submit">Cargar documento</button>
+    </form>
+
+    <div id="registro" style="margin-top:1rem;"></div>
+
+    <div style="margin-top:1rem;">
+      <a href="../iso9001/auditoria.html">Ir a Auditoría</a> · <a href="../index.html">Volver al inicio</a>
+    </div>
+  </main>
+
+<script>
+  // Auth check
+  const cur = JSON.parse(localStorage.getItem('currentUser'));
+  if (!cur) { alert('Debes iniciar sesión.'); location.href = '../index.html'; }
+
+  const infoMsg = document.getElementById('infoMsg');
+  const btnDownloadDocs = document.getElementById('btnDownloadDocs');
+  const driveFolder = 'https://drive.google.com/drive/folders/1oZ4-NeVQSxsYVd3Mko-0r9OOE2Yip1vL?usp=drive_link';
+
+  // Solo permitir descarga si video visto o si es auditor
+  if (cur.role === 'auditor' || localStorage.getItem('videoWatched_iso9001')) {
+    btnDownloadDocs.disabled = false;
+  } else {
+    btnDownloadDocs.disabled = true;
+    infoMsg.innerText = 'Debes ver primero el video en Capacitación para poder descargar los documentos.';
+  }
+
+  btnDownloadDocs.addEventListener('click', () => window.open(driveFolder, '_blank'));
+
+  // Subida de archivo: se almacena en localStorage en base64 (simulado)
+  const uploadForm = document.getElementById('uploadForm');
+  const fileInput = document.getElementById('fileInput');
+  const registro = document.getElementById('registro');
+
+  // Mostrar lista si ya hay documentos
+  function renderRegistro() {
+    const arr = JSON.parse(localStorage.getItem('uploadedDocs_iso9001') || '[]');
+    if (!arr.length) {
+      registro.innerHTML = '<p>No hay documentos implementados aún.</p>';
+      return;
+    }
+    let html = '<ul>';
+    arr.forEach((d, i) => {
+      html += `<li><strong>${d.name}</strong> - subido por ${d.uploader} el ${d.date}</li>`;
+    });
+    html += '</ul>';
+    registro.innerHTML = html;
+  }
+
+  renderRegistro();
+
+  uploadForm.onsubmit = (e) => {
+    e.preventDefault();
+    const f = fileInput.files[0];
+    if (!f) return alert('Selecciona un archivo.');
+
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const base64 = ev.target.result;
+      const arr = JSON.parse(localStorage.getItem('uploadedDocs_iso9001') || '[]');
+      const fecha = new Date().toLocaleString();
+      arr.push({ name: f.name, date: fecha, uploader: cur.user, data: base64 });
+      localStorage.setItem('uploadedDocs_iso9001', JSON.stringify(arr));
+      alert('Archivo cargado y registrado. Ahora está en Implementación y será visible en Auditoría.');
+      fileInput.value = '';
+      renderRegistro();
+    };
+    reader.readAsDataURL(f);
+  };
+</script>
+</body>
+</html>
